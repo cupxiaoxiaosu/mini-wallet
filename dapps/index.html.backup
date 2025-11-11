@@ -1,0 +1,8 @@
+<!-- 
+  此文件是旧版 HTML DApp 的备份
+  新版本已改用 Next.js
+  
+  如需使用旧版，可以重命名为 index.html
+  或者在 app/dapp-browser.jsx 中修改 dappUrl 指向此文件
+-->
+

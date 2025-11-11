@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solana DApp 示例</title>
+    <!-- 引入 Solana Web3.js CDN -->
+    <script src="https://unpkg.com/@solana/web3.js@latest/lib/index.iife.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .card h2 {
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .wallet-info {
+            background: #f3f4f6;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .wallet-info p {
+            margin: 8px 0;
+            font-size: 14px;
+            color: #555;
+        }
+
+        .wallet-info strong {
+            color: #333;
+        }
+
+        .wallet-address {
+            font-family: monospace;
+            font-size: 12px;
+            word-break: break-all;
+            background: #fff;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 5px;
+        }
+
+        .button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .button-primary {
+            background: #6366f1;
+            color: white;
+        }
+
+        .button-primary:hover {
+            background: #4f46e5;
+        }
+
+        .button-secondary {
+            background: #10b981;
+            color: white;
+        }
+
+        .button-secondary:hover {
+            background: #059669;
+        }
+
+        .button-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .button-danger:hover {
+            background: #dc2626;
+        }
+
+        .button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .input-group input,
+        .input-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .input-group input:focus,
+        .input-group textarea:focus {
+            outline: none;
+            border-color: #6366f1;
+        }
+
+        .result {
+            background: #f0fdf4;
+            border: 2px solid #10b981;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+            word-break: break-all;
+        }
+
+        .result h3 {
+            color: #059669;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .result pre {
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+
+        .error {
+            background: #fef2f2;
+            border: 2px solid #ef4444;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+            color: #dc2626;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        .status-connected {
+            background: #d1fae5;
+            color: #059669;
+        }
+
+        .status-disconnected {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .loading {
+            text-align: center;
+            color: #6366f1;
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Solana DApp 示例</h1>
+            <p>测试钱包连接和签名功能</p>
+        </div>
+
+        <!-- 连接状态卡片 -->
+        <div class="card">
+            <h2>
+                钱包连接
+                <span id="statusBadge" class="status status-disconnected">未连接</span>
+            </h2>
+            <div id="walletInfo" class="wallet-info" style="display: none;">
+                <p><strong>状态：</strong>已连接</p>
+                <p><strong>钱包地址：</strong></p>
+                <div id="walletAddress" class="wallet-address"></div>
+            </div>
+            <button id="connectBtn" class="button button-primary">连接钱包</button>
+            <button id="disconnectBtn" class="button button-danger" style="display: none;">断开连接</button>
+        </div>
+
+        <!-- 签名消息卡片 -->
+        <div class="card">
+            <h2>📝 签名消息</h2>
+            <div class="input-group">
+                <label for="messageInput">消息内容：</label>
+                <textarea id="messageInput" rows="3" placeholder="输入要签名的消息...">Hello, Solana Wallet!</textarea>
+            </div>
+            <button id="signMessageBtn" class="button button-secondary" disabled>签名消息</button>
+            <div id="signMessageResult" style="display: none;"></div>
+        </div>
+
+        <!-- 发送交易卡片 -->
+        <div class="card">
+            <h2>💸 发送交易</h2>
+            <div class="input-group">
+                <label for="recipientInput">接收地址：</label>
+                <input type="text" value="2uvwaDGXrqL6cSu8UatJc3pgjadh7mF4mjucBN6vnzxm" id="recipientInput" placeholder="输入 Solana 地址...">
+            </div>
+            <div class="input-group">
+                <label for="amountInput">金额 (SOL)：</label>
+                <input type="number" id="amountInput" placeholder="0.001" step="0.001" value="50">
+            </div>
+            <button id="sendTransactionBtn" class="button button-secondary" disabled>发送交易</button>
+            <div id="sendTransactionResult" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        // 状态管理
+        let connected = false;
+        let publicKey = null;
+
+        // DOM 元素
+        const connectBtn = document.getElementById('connectBtn');
+        const disconnectBtn = document.getElementById('disconnectBtn');
+        const statusBadge = document.getElementById('statusBadge');
+        const walletInfo = document.getElementById('walletInfo');
+        const walletAddress = document.getElementById('walletAddress');
+        const signMessageBtn = document.getElementById('signMessageBtn');
+        const messageInput = document.getElementById('messageInput');
+        const signMessageResult = document.getElementById('signMessageResult');
+        const sendTransactionBtn = document.getElementById('sendTransactionBtn');
+        const recipientInput = document.getElementById('recipientInput');
+        const amountInput = document.getElementById('amountInput');
+        const sendTransactionResult = document.getElementById('sendTransactionResult');
+
+        // 更新 UI 状态
+        function updateConnectionUI() {
+            if (connected) {
+                statusBadge.textContent = '已连接';
+                statusBadge.className = 'status status-connected';
+                walletInfo.style.display = 'block';
+                walletAddress.textContent = publicKey;
+                connectBtn.style.display = 'none';
+                disconnectBtn.style.display = 'block';
+                signMessageBtn.disabled = false;
+                sendTransactionBtn.disabled = false;
+            } else {
+                statusBadge.textContent = '未连接';
+                statusBadge.className = 'status status-disconnected';
+                walletInfo.style.display = 'none';
+                connectBtn.style.display = 'block';
+                disconnectBtn.style.display = 'none';
+                signMessageBtn.disabled = true;
+                sendTransactionBtn.disabled = true;
+            }
+        }
+
+        // 显示结果
+        function showResult(elementId, data, isError = false) {
+            const element = document.getElementById(elementId);
+            element.style.display = 'block';
+            element.className = isError ? 'error' : 'result';
+            
+            if (isError) {
+                element.innerHTML = `<strong>错误：</strong>${data}`;
+            } else {
+                // 格式化显示，将签名截断以便更好地显示
+                const formattedData = { ...data };
+                if (formattedData.signature && typeof formattedData.signature === 'string' && formattedData.signature.length > 50) {
+                    const fullSig = formattedData.signature;
+                    formattedData.signaturePreview = fullSig.slice(0, 20) + '...' + fullSig.slice(-20);
+                    formattedData.signatureFull = fullSig;
+                    delete formattedData.signature;
+                }
+                
+                element.innerHTML = `
+                    <h3>✅ 操作成功</h3>
+                    <pre>${JSON.stringify(formattedData, null, 2)}</pre>
+                `;
+            }
+        }
+
+        // 连接钱包
+        connectBtn.addEventListener('click', async () => {
+            try {
+                console.log('Connecting wallet...');
+                const result = await window.solana.connect();
+                connected = true;
+                publicKey = result.publicKey;
+                updateConnectionUI();
+                alert('钱包连接成功！');
+            } catch (error) {
+                console.error('Connect error:', error);
+                alert('连接失败: ' + error.message);
+            }
+        });
+
+        // 断开连接
+        disconnectBtn.addEventListener('click', async () => {
+            try {
+                await window.solana.disconnect();
+                connected = false;
+                publicKey = null;
+                updateConnectionUI();
+                alert('已断开连接');
+            } catch (error) {
+                console.error('Disconnect error:', error);
+                alert('断开失败: ' + error.message);
+            }
+        });
+
+        // 签名消息
+        signMessageBtn.addEventListener('click', async () => {
+            const message = messageInput.value.trim();
+            if (!message) {
+                alert('请输入要签名的消息');
+                return;
+            }
+
+            try {
+                signMessageBtn.textContent = '签名中...';
+                signMessageBtn.disabled = true;
+                
+                const result = await window.solana.signMessage(message);
+                console.log('Sign message result:', result);
+                
+                showResult('signMessageResult', {
+                    message: message,
+                    signature: result.signature,
+                    publicKey: result.publicKey,
+                });
+            } catch (error) {
+                console.error('Sign message error:', error);
+                showResult('signMessageResult', error.message, true);
+            } finally {
+                signMessageBtn.textContent = '签名消息';
+                signMessageBtn.disabled = false;
+            }
+        });
+
+        // 发送交易
+        sendTransactionBtn.addEventListener('click', async () => {
+            const recipient = recipientInput.value.trim();
+            const amount = parseFloat(amountInput.value);
+
+            if (!recipient) {
+                alert('请输入接收地址');
+                return;
+            }
+
+            if (isNaN(amount) || amount <= 0) {
+                alert('请输入有效的金额');
+                return;
+            }
+
+            try {
+                sendTransactionBtn.textContent = '构建交易中...';
+                sendTransactionBtn.disabled = true;
+
+                // 使用 Solana Web3.js 构建交易
+                const { 
+                    Transaction, 
+                    SystemProgram, 
+                    PublicKey,
+                    LAMPORTS_PER_SOL,
+                    Connection
+                } = window.solanaWeb3;
+
+                // 连接到 Solana 节点获取 recentBlockhash
+                // 使用钱包注入的 RPC 端点配置
+                alert( window.solana.rpcEndpoint)
+                const rpcEndpoint = window.solana.rpcEndpoint || 'http://localhost:8899';
+                console.log('Using RPC endpoint:', rpcEndpoint);
+                const connection = new Connection(rpcEndpoint, 'confirmed');
+                
+                sendTransactionBtn.textContent = '获取 blockhash...';
+                
+                // 获取最新的 blockhash
+                const { blockhash } = await connection.getLatestBlockhash();
+                console.log('Got blockhash:', blockhash);
+
+                // 创建转账交易
+                const transaction = new Transaction({
+                    recentBlockhash: blockhash,
+                    feePayer: new PublicKey(publicKey),
+                }).add(
+                    SystemProgram.transfer({
+                        fromPubkey: new PublicKey(publicKey),
+                        toPubkey: new PublicKey(recipient),
+                        lamports: amount * LAMPORTS_PER_SOL,
+                    })
+                );
+
+                console.log('Transaction created with blockhash');
+
+                // 序列化交易（不需要所有签名）
+                const serialized = transaction.serialize({
+                    requireAllSignatures: false,
+                    verifySignatures: false,
+                }).toString('base64');
+
+                console.log('Transaction serialized:', serialized.slice(0, 50) + '...');
+
+                sendTransactionBtn.textContent = '等待签名...';
+
+                // 发送到钱包签名并发送
+                const result = await window.solana.signAndSendTransaction(serialized);
+                console.log('Transaction sent:', result);
+                
+                showResult('sendTransactionResult', {
+                    status: '✅ 交易已发送',
+                    signature: result.signature,
+                    recipient: recipient,
+                    amount: amount + ' SOL',
+                    explorerLink: `https://explorer.solana.com/tx/${result.signature}?cluster=custom`
+                });
+
+                alert('✅ 交易发送成功！\n签名: ' + result.signature.slice(0, 20) + '...');
+            } catch (error) {
+                console.error('Send transaction error:', error);
+                showResult('sendTransactionResult', error.message, true);
+                alert('❌ 交易失败: ' + error.message);
+            } finally {
+                sendTransactionBtn.textContent = '发送交易';
+                sendTransactionBtn.disabled = false;
+            }
+        });
+
+        // 初始化
+        updateConnectionUI();
+        console.log('DApp initialized');
+        console.log('Solana wallet available:', !!window.solana);
+        console.log('Solana Web3.js available:', !!window.solanaWeb3);
+
+        // 等待 Solana Web3.js 加载
+        if (!window.solanaWeb3) {
+            console.warn('Waiting for Solana Web3.js to load...');
+            setTimeout(() => {
+                if (window.solanaWeb3) {
+                    console.log('✅ Solana Web3.js loaded');
+                } else {
+                    console.error('❌ Failed to load Solana Web3.js');
+                }
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
+
